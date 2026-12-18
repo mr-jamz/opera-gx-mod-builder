@@ -12,7 +12,12 @@
     if (value && typeof value.delete === "function") value.delete();
   }
 
-  function createStoreImage(canvasKit) {
+  async function createStoreImage(canvasKit) {
+    const logos = await Promise.all(TILES.map(async ({ label }) => {
+      const image = new Image();
+      image.src = `media/speed-dial/${label.toLowerCase()}.svg`;
+      return image.decode().then(() => image, () => null);
+    }));
     const source = document.createElement("canvas");
     source.width = WIDTH;
     source.height = HEIGHT;
@@ -64,7 +69,19 @@
       context.fillStyle = "#ffffff";
       context.font = "800 17px Arial";
       context.textAlign = "center";
-      context.fillText(tile.label, tile.x + tile.width / 2, tile.y + 63);
+      const centerX = tile.x + tile.width / 2;
+      const logo = logos[index];
+      if (logo) {
+        context.fillStyle = "#ffffff";
+        context.beginPath();
+        context.arc(centerX, tile.y + 40, 27, 0, Math.PI * 2);
+        context.fill();
+        const scale = 39 / Math.max(logo.naturalWidth, logo.naturalHeight);
+        const width = logo.naturalWidth * scale;
+        const height = logo.naturalHeight * scale;
+        context.drawImage(logo, centerX - width / 2, tile.y + 40 - height / 2, width, height);
+      }
+      context.fillText(tile.label, centerX, tile.y + (logo ? 91 : 63));
     });
     context.textAlign = "left";
     context.fillStyle = "#aaa4b7";
@@ -105,7 +122,7 @@
       this.surface = this.canvasKit.MakeCanvasSurface(this.canvas);
       if (!this.surface) throw new Error("A WebGL Speed Dial preview could not be created");
       this.paint = new this.canvasKit.Paint();
-      this.baseImage = createStoreImage(this.canvasKit);
+      this.baseImage = await createStoreImage(this.canvasKit);
       if (!this.baseImage) throw new Error("The Speed Dial preview artwork could not be created");
       this.baseShader = this.baseImage.makeShaderOptions(
         this.canvasKit.TileMode.Clamp,
