@@ -5,7 +5,7 @@
     { color: [70, 23, 32], label: "YOUTUBE", x: 105 },
     { color: [97, 38, 170], label: "TWITCH", x: 300 },
     { color: [118, 42, 45], label: "REDDIT", x: 495 },
-    { color: [91, 52, 58], label: "DISCORD", x: 690 }
+    { color: [54, 61, 101], label: "DISCORD", x: 690, keepIdleColors: true }
   ].map((tile) => ({ ...tile, y: 205, width: 165, height: 108 }));
 
   function deleteObject(value) {
@@ -193,6 +193,7 @@
       canvas.drawImage(this.baseImage, 0, 0, this.paint);
       if (this.effect) {
         TILES.forEach((tile, index) => {
+          if (tile.keepIdleColors && this.progress[index] === 0 && this.hoveredTile !== index) return;
           const shader = this.effect.makeShaderWithChildren(this.createUniformValues(this.progress[index]), [this.baseShader]);
           if (!shader) return;
           this.paint.setShader(shader);
