@@ -10,9 +10,9 @@
     <script src="vendor/lottie/lottie_light_canvas.min.js?v=5.13.0" defer></script>
     <script src="vendor/canvaskit/canvaskit.js?v=0.42.0" defer></script>
     <script src="javascript/shader-preview.js?v=20260908-6" defer></script>
-    <script src="javascript/speed-dial-preview.js?v=20260908-7" defer></script>
+    <script src="javascript/speed-dial-preview.js?v=20260908-8" defer></script>
     <script src="javascript/mod-packager.js?v=20261008-3" defer></script>
-    <script src="javascript/app.js?v=20261008-6" defer></script>
+    <script src="javascript/app.js?v=20261008-7" defer></script>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9086122330280364"
      crossorigin="anonymous"></script>  </head>
   <body>
@@ -827,7 +827,12 @@
           <section class="speed-effect-preview-panel" aria-labelledby="speed-effect-preview-title">
             <div class="speed-effect-preview-heading">
               <div><strong id="speed-effect-preview-title">GX Store preview</strong><span id="speed-effect-preview-name">Shift FX</span></div>
-              <span>Hover any tile</span>
+              <label for="speed-effect-theme">Preview theme
+                <select id="speed-effect-theme">
+                  <option value="dark">Dark</option>
+                  <option value="light">Light</option>
+                </select>
+              </label>
             </div>
             <div class="speed-effect-preview-frame">
               <canvas id="speed-effect-preview-canvas" width="960" height="500" aria-label="Interactive Speed Dial effect preview"></canvas>

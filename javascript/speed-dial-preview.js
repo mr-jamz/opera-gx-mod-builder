@@ -5,24 +5,31 @@
     { color: [70, 23, 32], label: "YOUTUBE", x: 105 },
     { color: [97, 38, 170], label: "TWITCH", x: 300 },
     { color: [118, 42, 45], label: "REDDIT", x: 495 },
-    { color: [54, 61, 101], label: "DISCORD", x: 690, keepIdleColors: true }
+    { color: [54, 61, 101], label: "DISCORD", x: 690 }
   ].map((tile) => ({ ...tile, y: 205, width: 165, height: 108 }));
 
   function deleteObject(value) {
     if (value && typeof value.delete === "function") value.delete();
   }
 
-  async function createStoreImage(canvasKit) {
-    const logos = await Promise.all(TILES.map(async ({ label }) => {
+  function loadLogos() {
+    return Promise.all(TILES.map(async ({ label }) => {
       const image = new Image();
       image.src = `media/speed-dial/${label.toLowerCase()}.svg`;
       return image.decode().then(() => image, () => null);
     }));
+  }
+
+  function hslColor({ h, s, l }) {
+    return `hsl(${h} ${s}% ${l}%)`;
+  }
+
+  function createStoreImage(canvasKit, logos, { accent, secondary }, mode) {
     const source = document.createElement("canvas");
     source.width = WIDTH;
     source.height = HEIGHT;
     const context = source.getContext("2d");
-    context.fillStyle = "#0b0911";
+    context.fillStyle = hslColor(secondary);
     context.fillRect(0, 0, WIDTH, HEIGHT);
     const glow = context.createRadialGradient(480, 245, 30, 480, 245, 560);
     glow.addColorStop(0, "rgba(109, 63, 143, 0.28)");
@@ -43,17 +50,17 @@
       context.lineTo(WIDTH, y);
       context.stroke();
     }
-    context.fillStyle = "#ff1b4d";
+    context.fillStyle = hslColor(accent);
     context.font = "800 34px Arial";
     context.fillText("GX", 45, 62);
-    context.fillStyle = "#f7f5fb";
+    context.fillStyle = mode === "light" ? "#242031" : "#f7f5fb";
     context.fillText(" STORE", 96, 62);
     context.font = "700 12px Arial";
-    context.fillStyle = "#aaa4b7";
+    context.fillStyle = mode === "light" ? "#494258" : "#aaa4b7";
     context.fillText("SPEED DIAL EFFECT PREVIEW", 47, 91);
-    context.strokeStyle = "rgba(255, 27, 77, 0.72)";
+    context.strokeStyle = hslColor(accent);
     context.strokeRect(46, 126, 868, 244);
-    context.fillStyle = "rgba(10, 8, 14, 0.9)";
+    context.fillStyle = mode === "light" ? "rgba(255,255,255,0.65)" : "rgba(10,8,14,0.8)";
     context.fillRect(47, 127, 866, 242);
     TILES.forEach((tile, index) => {
       const gradient = context.createLinearGradient(tile.x, tile.y, tile.x + tile.width, tile.y + tile.height);
@@ -84,10 +91,10 @@
       context.fillText(tile.label, centerX, tile.y + (logo ? 91 : 63));
     });
     context.textAlign = "left";
-    context.fillStyle = "#aaa4b7";
+    context.fillStyle = mode === "light" ? "#494258" : "#aaa4b7";
     context.font = "600 13px Arial";
     context.fillText("Hover a tile to play the selected effect", 47, 410);
-    context.fillStyle = "#ff1b4d";
+    context.fillStyle = mode === "light" ? "#494258" : hslColor(accent);
     context.fillText("REAL SKSL PREVIEW", 770, 410);
     return canvasKit.MakeImageFromCanvasImageSource(source);
   }
@@ -122,7 +129,26 @@
       this.surface = this.canvasKit.MakeCanvasSurface(this.canvas);
       if (!this.surface) throw new Error("A WebGL Speed Dial preview could not be created");
       this.paint = new this.canvasKit.Paint();
-      this.baseImage = await createStoreImage(this.canvasKit);
+      this.logos = await loadLogos();
+      this.updateArtwork();
+    }
+
+    setTheme(mode, theme) {
+      this.mode = mode;
+      this.theme = theme;
+      const sample = document.createElement("canvas");
+      sample.width = sample.height = 1;
+      const context = sample.getContext("2d");
+      context.fillStyle = hslColor(theme.accent);
+      context.fillRect(0, 0, 1, 1);
+      this.accentRgb = Array.from(context.getImageData(0, 0, 1, 1).data.slice(0, 3), (channel) => channel / 255);
+      if (this.logos) this.updateArtwork();
+    }
+
+    updateArtwork() {
+      deleteObject(this.baseShader);
+      deleteObject(this.baseImage);
+      this.baseImage = createStoreImage(this.canvasKit, this.logos, this.theme, this.mode);
       if (!this.baseImage) throw new Error("The Speed Dial preview artwork could not be created");
       this.baseShader = this.baseImage.makeShaderOptions(
         this.canvasKit.TileMode.Clamp,
@@ -179,7 +205,7 @@
       for (let index = 0; index < this.effect.getUniformCount(); index += 1) {
         if (this.effect.getUniformName(index) !== "iArgs") continue;
         const uniform = this.effect.getUniform(index);
-        const args = [0, 1, 0.105, 0.302, 0, 0, 0, hoverFrame, 0];
+        const args = [0, ...this.accentRgb, 0, 0, 0, hoverFrame, 0];
         values.set(args.slice(0, uniform.columns * uniform.rows), uniform.slot);
       }
       return values;
@@ -193,7 +219,6 @@
       canvas.drawImage(this.baseImage, 0, 0, this.paint);
       if (this.effect) {
         TILES.forEach((tile, index) => {
-          if (tile.keepIdleColors && this.progress[index] === 0 && this.hoveredTile !== index) return;
           const shader = this.effect.makeShaderWithChildren(this.createUniformValues(this.progress[index]), [this.baseShader]);
           if (!shader) return;
           this.paint.setShader(shader);

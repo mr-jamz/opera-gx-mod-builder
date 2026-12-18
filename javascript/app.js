@@ -2841,6 +2841,18 @@ const DEFAULT_SPEED_DIAL_EFFECT = {
   url: "ModTemplate2.0/sd_effects/sd-shiftfx.txt"
 };
 const speedDialEffectPreview = new window.GXSpeedDialPreview(document.querySelector("#speed-effect-preview-canvas"));
+const speedEffectThemeSelect = document.querySelector("#speed-effect-theme");
+const speedEffectDefaultThemes = {
+  dark: copyThemeValues(themeValues.dark),
+  light: copyThemeValues(themeValues.light)
+};
+
+function updateSpeedEffectTheme() {
+  const mode = speedEffectThemeSelect.value;
+  speedDialEffectPreview.setTheme(mode, savedThemeValues[mode] || speedEffectDefaultThemes[mode]);
+}
+
+speedEffectThemeSelect.addEventListener("change", updateSpeedEffectTheme);
 const speedEffectFileInput = document.querySelector("#speed-effect-file-input");
 const speedEffectDropzone = document.querySelector("#speed-effect-dropzone");
 const speedEffectStatus = document.querySelector("#speed-effect-status");
@@ -2933,6 +2945,7 @@ async function selectSpeedDialEffect(effect) {
 }
 
 async function activateSpeedDialEffectsEditor() {
+  updateSpeedEffectTheme();
   speedDialEffectPreview.setActive(true);
   if (!selectedSpeedDialEffect) await selectSpeedDialEffect(DEFAULT_SPEED_DIAL_EFFECT);
 }
